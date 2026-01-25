@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PolicyForge Lite</title>
+  <link rel="stylesheet" href="styles.css" />
+  <meta name="description" content="Generate simple Chrome/Edge policy packs (baseline + extensions) for Windows devices." />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <div class="brand">
+        <div class="logo">PF</div>
+        <div>
+          <div class="title">PolicyForge Lite</div>
+          <div class="subtitle">Generate baseline + extension policy packs for Chrome / Edge</div>
+        </div>
+      </div>
+      <div class="right">
+        <a class="link" href="#help">Help</a>
+        <a class="link" href="#about">About</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <section class="card">
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button class="tab active" data-tab="baseline" role="tab" aria-selected="true">Baseline</button>
+        <button class="tab" data-tab="extensions" role="tab" aria-selected="false">Extensions</button>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="browser">Browser</label>
+          <select id="browser">
+            <option value="chrome">Google Chrome</option>
+            <option value="edge">Microsoft Edge</option>
+          </select>
+          <div class="hint">Outputs are Windows-friendly (Edge .reg). Chrome defaults to JSON but you can also export .reg.</div>
+        </div>
+
+        <div class="field baseline-only">
+          <label for="level">Security level</label>
+          <select id="level">
+            <option value="basic">Basic</option>
+            <option value="standard">Standard</option>
+          </select>
+          <div class="hint">Baseline focuses on safe browsing / SmartScreen only (minimal, low-risk).</div>
+        </div>
+
+        <div class="field extensions-only hidden">
+          <label for="extAction">Extensions action</label>
+          <select id="extAction">
+            <option value="blocklist">Blocklist</option>
+            <option value="allowlist">Allowlist</option>
+            <option value="forcelist">Force install</option>
+          </select>
+          <div class="hint">Paste extension IDs below. Force-install uses an update URL (editable).</div>
+        </div>
+
+        <div class="field extensions-only hidden">
+          <label for="updateUrl">Force-install update URL</label>
+          <input id="updateUrl" type="text" spellcheck="false" />
+          <div class="hint">
+            Defaults: Chrome Web Store uses <code>https://clients2.google.com/service/update2/crx</code>.
+            Edge Add-ons commonly uses <code>https://edge.microsoft.com/extensionwebstorebase/v1/crx</code>.
+          </div>
+        </div>
+      </div>
+
+      <div class="field extensions-only hidden">
+        <label for="extIds">Extension IDs (one per line)</label>
+        <textarea id="extIds" rows="6" placeholder="Example: ghbmnnjooekpmoecnnnilnnbdlolhkhi"></textarea>
+        <div class="hint">Tip: copy the extension ID from the store URL or from the Extensions page.</div>
+      </div>
+
+      <div class="actions">
+        <button id="generateBtn" class="btn primary">Generate</button>
+        <button id="resetBtn" class="btn">Reset</button>
+      </div>
+    </section>
+
+    <section class="card" id="outputs">
+      <div class="card-title">Outputs</div>
+      <div class="hint">Download the output and deploy via Intune/Group Policy, or use it for manual testing in the registry. See Help below for quick guidance.</div>
+
+      <div class="output-grid">
+        <div class="output">
+          <div class="output-head">
+            <div>
+              <div class="output-title" id="outTitle1">Policy file</div>
+              <div class="output-sub" id="outSub1">—</div>
+            </div>
+            <div class="output-buttons">
+              <button class="btn small" data-copy="out1">Copy</button>
+              <button class="btn small" data-download="out1">Download</button>
+            </div>
+          </div>
+          <pre id="out1" class="code" aria-label="Output 1"></pre>
+        </div>
+
+        <div class="output" id="optionalOutWrap">
+          <div class="output-head">
+            <div>
+              <div class="output-title" id="outTitle2">Optional (Windows Registry)</div>
+              <div class="output-sub" id="outSub2">—</div>
+            </div>
+            <div class="output-buttons">
+              <button class="btn small" data-copy="out2">Copy</button>
+              <button class="btn small" data-download="out2">Download</button>
+            </div>
+          </div>
+          <pre id="out2" class="code" aria-label="Output 2"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="help">
+      <div class="card-title">Help</div>
+      <div class="help">
+        <h3>What does the downloaded “JSON code” do?</h3>
+        <p>
+          The JSON is a <strong>policy configuration</strong>: keys are policy names (like <code>SafeBrowsingProtectionLevel</code> or <code>ExtensionInstallForcelist</code>),
+          and values are the settings you want enforced. On Windows, these policies are typically delivered via <strong>Intune</strong>, <strong>Group Policy</strong>, or by writing
+          values to the browser’s policy registry keys.
+        </p>
+
+        <h3>Quick verification</h3>
+        <ul>
+          <li>Chrome: <code>chrome://policy</code> → “Reload policies”</li>
+          <li>Edge: <code>edge://policy</code> → “Reload policies”</li>
+        </ul>
+
+        <h3>Manual registry testing (Windows)</h3>
+        <p>
+          If you use the <strong>.reg</strong> output, it writes policy values under:
+        </p>
+        <ul>
+          <li>Chrome: <code>HKLM\SOFTWARE\Policies\Google\Chrome</code></li>
+          <li>Edge: <code>HKLM\SOFTWARE\Policies\Microsoft\Edge</code></li>
+        </ul>
+        <p class="note">
+          Note: Some policies only take effect when the machine is “managed” (domain joined / MDM managed). For quick sanity checks, the registry approach is still useful.
+        </p>
+
+        <h3>Intune tip (fast)</h3>
+        <p>
+          For production, prefer <strong>Intune Settings Catalog</strong> where available. If you’re not sure whether a setting is Settings Catalog vs ADMX vs CSP, that’s what the full PolicyForge idea will eventually automate.
+        </p>
+      </div>
+    </section>
+
+    <section class="card" id="about">
+      <div class="card-title">About</div>
+      <p class="hint">
+        PolicyForge Lite is intentionally simple: pick a browser, generate a minimal baseline or extensions pack, and share it with a tester.
+        No accounts, no database, no tenant access.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>PolicyForge Lite • v0.2</span>
+      <span class="muted">Static site (works on GitHub Pages)</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
